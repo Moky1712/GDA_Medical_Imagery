@@ -1,0 +1,35 @@
+# Dataset (~10 GB) — each person downloads it locally, see README
+data/
+
+# Virtual environment — each person creates their own
+.venv/
+venv/
+
+# Python build / cache files
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Outputs: saved images, model checkpoints, logs
+*.png
+*.jpg
+*.pt
+*.pth
+*.ckpt
+outputs/
+runs/
+wandb/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env

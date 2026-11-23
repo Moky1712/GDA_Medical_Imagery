@@ -1,0 +1,2 @@
+# Dependencies are listed in pyproject.toml. This installs them plus the project itself.
+-e .

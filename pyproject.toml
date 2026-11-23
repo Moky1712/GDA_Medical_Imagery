@@ -1,0 +1,18 @@
+[project]
+name = "gda"
+version = "0.1.0"
+description = "Domain adaptation for histopathology images (Camelyon17-WILDS)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "torchvision",
+    "numpy",
+    "matplotlib",
+    "wilds>=2.0",
+    "ipykernel",   # to run the notebooks in VS Code / Jupyter
+]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
