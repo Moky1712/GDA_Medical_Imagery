@@ -15,7 +15,8 @@ class gda_classifier(nn.Module):
                                      block(64, 128),
                                      block(128, 256))
         
-        self.classifier = self.classifier = nn.Sequential(nn.Flatten(), nn.LazyLinear(128), nn.ReLU(), nn.LazyLinear(64), nn.ReLU(), nn.LazyLinear(1), nn.Sigmoid())
+        self.classifier = self.classifier = nn.Sequential(nn.Flatten(), nn.LazyLinear(128), nn.ReLU(),
+                                                           nn.LazyLinear(64), nn.ReLU(), nn.LazyLinear(1), nn.Sigmoid())
         
     def forward(self, x):
         x = self.encoder(x)
