@@ -5,7 +5,7 @@ def get_embeddings(model, dataloader, device):
     model.eval()
     embeddings = []
     with torch.no_grad():
-        for images, label in dataloader:
+        for images in dataloader:
             images = images.to(device)
             embedding = model.encoder(images)  # Get the embeddings from the encoder
             embeddings.append(embedding.cpu())
