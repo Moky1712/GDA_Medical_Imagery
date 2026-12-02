@@ -4,8 +4,15 @@ Usage (from the repo root):
     python scripts/test_source_on_target.py                      # all hospitals except the source
     python scripts/test_source_on_target.py --hospitals 2        # just the WILDS test hospital
     python scripts/test_source_on_target.py --weights path/to/model_weights.pth
+    python scripts/test_source_on_target.py --output-dir results/my_run
+
+Results are written to <output-dir>/source_on_target_<timestamp>.{json,csv}
+(default output dir: results/ at the repo root).
 """
 import argparse
+import csv
+import json
+from datetime import datetime
 from pathlib import Path
 
 import torch
@@ -76,6 +83,7 @@ def main():
                         default=[h for h in ALL_HOSPITALS if h != SOURCE_HOSPITAL])
     parser.add_argument("--batch-size", type=int, default=512)
     parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument("--output-dir", default=str(REPO_ROOT / "results"))
     args = parser.parse_args()
 
     model = load_model(args.weights)
@@ -92,6 +100,33 @@ def main():
     for h, r in results.items():
         print(f"{h:>4} {r['n']:>8} {r['acc']*100:>6.2f}% {r['loss']:>7.4f} "
               f"{r['sensitivity']*100:>6.2f}% {r['specificity']*100:>6.2f}% {r['pos_rate']*100:>6.2f}%")
+
+    save_results(results, args)
+
+
+def save_results(results, args):
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    stem = out_dir / f"source_on_target_{stamp}"
+
+    with open(stem.with_suffix(".json"), "w") as f:
+        json.dump({
+            "timestamp": stamp,
+            "weights": str(Path(args.weights).resolve()),
+            "source_hospital": SOURCE_HOSPITAL,
+            "device": Device,
+            "results": {str(h): r for h, r in results.items()},
+        }, f, indent=2)
+
+    fields = ["hospital", "n", "acc", "loss", "sensitivity", "specificity", "pos_rate"]
+    with open(stem.with_suffix(".csv"), "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        for h, r in results.items():
+            writer.writerow({"hospital": h, **r})
+
+    print(f"\nSaved results to {stem}.json and {stem}.csv")
 
 
 if __name__ == "__main__":
