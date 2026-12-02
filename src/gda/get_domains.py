@@ -5,7 +5,9 @@ def get_embeddings(model, dataloader, device):
     model.eval()
     embeddings = []
     with torch.no_grad():
-        for images in dataloader:
+        for images,_,_ in dataloader:
+            # WILDS datasets yield (x, y, metadata); Unlabeled yields x alone
+            
             images = images.to(device)
             embedding = model.encoder(images)  # Get the embeddings from the encoder
             print(f"Embedding shape: {embedding.shape}")  # Debugging line to check the shape of the embeddings
