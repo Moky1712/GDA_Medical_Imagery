@@ -8,6 +8,7 @@ def get_embeddings(model, dataloader, device):
         for images in dataloader:
             images = images.to(device)
             embedding = model.encoder(images)  # Get the embeddings from the encoder
+            print(f"Embedding shape: {embedding.shape}")  # Debugging line to check the shape of the embeddings
             embeddings.append(embedding.cpu())
           
     return torch.cat(embeddings, dim=0)
