@@ -4,7 +4,7 @@ from gda.models import gda_classifier
 import torch
 import numpy as np
 
-def train_on_intermediates(source_hospital, target_hospital, K=5, epochs=5, confidence_threshold=0.9):
+def adapt_to_target(source_hospital, target_hospital, K=5, epochs=5, confidence_threshold=0.9):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = gda_classifier().to(device)
     model.load_state_dict(torch.load("model_weights.pth", map_location=device, weights_only=True))
