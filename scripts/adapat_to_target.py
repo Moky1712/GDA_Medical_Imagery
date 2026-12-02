@@ -28,7 +28,7 @@ def adapt_to_target(source_hospital, target_hospital, K=5, epochs=5, confidence_
         labels = model.encoder(domain.to(device)).detach()
         pseudo_labels = []
         indexes = torch.arange(len(labels))
-        
+
         # Keep only the predictions with high confidence as pseudolabels
         for i, label in enumerate(labels):
             if label > confidence_threshold:
@@ -80,4 +80,4 @@ def adapt_to_target(source_hospital, target_hospital, K=5, epochs=5, confidence_
         torch.save(model.state_dict(), f"model_weights_after_intermediate_{k+1}.pth")
 
     torch.save(model.state_dict(), f"final_model_weights.pth")
-    return source_accuracies, target_accuracies
+    return model,source_accuracies, target_accuracies
