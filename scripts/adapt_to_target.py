@@ -4,6 +4,23 @@ from gda.models import gda_classifier
 import torch
 import numpy as np
 
+def get_labels_from_model(model, dataloader, device, confidence_threshold=0.9):
+    model.eval()
+    pseudo_labels = []
+    indexes = []
+    with torch.no_grad():
+        for i, (images, _, _) in enumerate(dataloader):
+            images = images.to(device)
+            outputs = model.encoder(images)  # Use the encoder part of the model
+            for j, output in enumerate(outputs):
+                if output > confidence_threshold:
+                    pseudo_labels.append(1.0)
+                    indexes.append(i * dataloader.batch_size + j)
+                elif output < (1 - confidence_threshold):
+                    pseudo_labels.append(0.0)
+                    indexes.append(i * dataloader.batch_size + j)
+    return torch.tensor(pseudo_labels), torch.tensor(indexes)
+
 def adapt_to_target(source_hospital, target_hospital, K=5, epochs=5, confidence_threshold=0.9):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = gda_classifier().to(device)
@@ -25,20 +42,7 @@ def adapt_to_target(source_hospital, target_hospital, K=5, epochs=5, confidence_
     target_accuracies = []
     for k, domain in enumerate(domains):
         # Create a new dataset for the intermediate domain
-        labels = model.encoder(domain.to(device)).detach()
-        pseudo_labels = []
-        indexes = torch.arange(len(labels))
-
-        # Keep only the predictions with high confidence as pseudolabels
-        for i, label in enumerate(labels):
-            if label > confidence_threshold:
-                label = 1.0
-                pseudo_labels.append(label)
-                indexes[i] = i  
-            elif label < (1 - confidence_threshold):
-                label = 0.0
-                pseudo_labels.append(label)
-                indexes[i] = i 
+        pseudo_labels, indexes = get_labels_from_model(model, torch.utils.data.DataLoader(domain, batch_size=512, shuffle=False), device, confidence_threshold)
 
         dataset = torch.utils.data.TensorDataset(domain[indexes], torch.stack(pseudo_labels))
         intermediate_dataset = torch.utils.data.TensorDataset(dataset, torch.zeros(domain.size(0)))
