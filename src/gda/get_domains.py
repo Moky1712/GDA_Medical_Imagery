@@ -1,5 +1,5 @@
-from data import hospital_subset, Unlabeled
-from models import gda_classifier
+from gda.data import hospital_subset, Unlabeled
+from gda.models import gda_classifier
 import torch
 import ot
 from data import hospital_subset, Unlabeled
