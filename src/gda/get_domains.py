@@ -1,8 +1,5 @@
-from gda.data import hospital_subset, Unlabeled
-from gda.models import gda_classifier
 import torch
 import ot
-from gda.data import hospital_subset, Unlabeled
 
 def get_embeddings(model, dataloader, device):
     model.eval()
