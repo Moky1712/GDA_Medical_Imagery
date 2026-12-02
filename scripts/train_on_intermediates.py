@@ -8,6 +8,9 @@ def train_on_intermediates(source_hospital, target_hospital, K=5, epochs=5, conf
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = gda_classifier().to(device)
     model.load_state_dict(torch.load("model_weights.pth", map_location=device, weights_only=True))
+    for p in model.encoder.parameters():
+        p.requires_grad = False
+
     source_train_set, source_val_set = torch.utils.data.random_split(hospital_subset(source_hospital), [int(0.8 * len(hospital_subset(source_hospital))), len(hospital_subset(source_hospital)) - int(0.8 * len(hospital_subset(source_hospital)))])
     target_train_set, target_val_set = torch.utils.data.random_split(hospital_subset(target_hospital), [int(0.8 * len(hospital_subset(target_hospital))), len(hospital_subset(target_hospital)) - int(0.8 * len(hospital_subset(target_hospital)))])
 
@@ -41,7 +44,7 @@ def train_on_intermediates(source_hospital, target_hospital, K=5, epochs=5, conf
 
         print(f"Training on intermediate domain {k+1}/{K-1} with {len(intermediate_dataset)} samples.")
         
-        optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
+        optimizer = torch.optim.Adam(model.encoder.parameters(), lr=1e-4)
         criterion = torch.nn.BCEWithLogitsLoss()
 
         model.train()
@@ -53,6 +56,7 @@ def train_on_intermediates(source_hospital, target_hospital, K=5, epochs=5, conf
                 loss = criterion(outputs, labels)
                 loss.backward()
                 optimizer.step()
+
         model.eval()
         for features, labels in target_valloader:
             features, labels = features.to(device), labels.to(device)
