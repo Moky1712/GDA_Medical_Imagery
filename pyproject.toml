@@ -10,6 +10,7 @@ dependencies = [
     "numpy",
     "matplotlib",
     "wilds>=2.0",
+    "POT",         # Python Optimal Transport (imported as `ot`)
     "ipykernel",   # to run the notebooks in VS Code / Jupyter
 ]
 
