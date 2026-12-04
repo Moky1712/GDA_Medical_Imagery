@@ -38,8 +38,8 @@ def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100
     target_valloader = torch.utils.data.DataLoader(target_val_set, batch_size=32, shuffle=False)
     domains = get_domains(model, source_trainloader, target_trainloader, device, K=K, ot_method=ot_method)
 
-    source_accuracies = []
-    target_accuracies = []
+    source_acc_history= []
+    target_acc_history = []
 
     for k, domain in enumerate(domains):
         domain = domain.to(device)
@@ -69,25 +69,29 @@ def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100
 
         model.eval()
         with torch.no_grad():
+            accuracies = []
             for features, labels, _ in target_valloader:
                 features, labels = features.to(device), labels.to(device).float()
                 outputs = model(features).squeeze(1)
                 loss = criterion(outputs, labels)
                 accuracy = ((outputs > 0.5).float() == labels).float().mean()
-                target_accuracies.append(accuracy.item())
+                accuracies.append(accuracy.item())
+            target_acc_history.append(np.mean(accuracies))
         print(f"Validation Loss on target domain after training on intermediate domain {k+1}: {loss.item()}")
-        print(f"Validation Accuracy on target domain after training on intermediate domain {k+1}: {np.mean(target_accuracies):.4f}")
+        print(f"Validation Accuracy on target domain after training on intermediate domain {k+1}: {np.mean(accuracies):.4f}")
 
         with torch.no_grad():
+            accuracies = []
             for features, labels, _ in source_valloader:
                 features, labels = features.to(device), labels.to(device).float()
                 outputs = model(features).squeeze(1)
                 loss = criterion(outputs, labels)
                 accuracy = ((outputs > 0.5).float() == labels).float().mean()
-                source_accuracies.append(accuracy.item())
+                accuracies.append(accuracy.item())
+            source_acc_history.append(np.mean(accuracies))
         print(f"Validation Loss on source domain after training on intermediate domain {k+1}: {loss.item()}")
-        print(f"Validation Accuracy on source domain after training on intermediate domain {k+1}: {np.mean(source_accuracies):.4f}")
+        print(f"Validation Accuracy on source domain after training on intermediate domain {k+1}: {np.mean(accuracies):.4f}")
         torch.save(model.state_dict(), f"model_weights_after_intermediate_{k+1}.pth")
 
     torch.save(model.state_dict(), f"final_model_weights.pth")
-    return model,source_accuracies, target_accuracies
+    return model,source_acc_history, target_acc_history
