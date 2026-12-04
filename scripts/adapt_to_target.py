@@ -40,6 +40,10 @@ def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100
 
     source_accuracies = []
     target_accuracies = []
+
+    # Encoder is frozen and the domains live in embedding space, so we train the classifier head
+    optimizer = torch.optim.Adam(model.classifier.parameters(), lr=lr)
+    criterion = torch.nn.BCELoss()  # classifier already ends with Sigmoid
     for k, domain in enumerate(domains):
         domain = domain.to(device)
         cache_path=f"../cache/domains_{source_hospital}_to_{target_hospital}.pt"
@@ -47,13 +51,11 @@ def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100
         pseudo_labels, indexes = get_labels_from_model(model, torch.utils.data.DataLoader(domain, batch_size=512, shuffle=False), device, confidence_threshold)
         # pseudo_labels is already a tensor; domain holds encoder embeddings (N, 256)
         intermediate_dataset = torch.utils.data.TensorDataset(domain[indexes], pseudo_labels)
-        intermediate_loader = torch.utils.data.DataLoader(intermediate_dataset, batch_size=32, shuffle=True)
+        intermediate_loader = torch.utils.data.DataLoader(intermediate_dataset, batch_size=512, shuffle=True)
 
         print(f"Training on intermediate domain {k}/{K-1} with {len(intermediate_dataset)} samples.")
 
-        # Encoder is frozen and the domains live in embedding space, so we train the classifier head
-        optimizer = torch.optim.Adam(model.classifier.parameters(), lr=lr)
-        criterion = torch.nn.BCELoss()  # classifier already ends with Sigmoid
+   
 
         model.train()
         for epoch in range(epochs):

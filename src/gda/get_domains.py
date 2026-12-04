@@ -55,7 +55,7 @@ def get_domains(model, source_loader, target_loader, device, K=100,
         # Never build the full |Sd| x |Td| cost matrix (~47k x 28k): it exhausts RAM
         # and crashes the kernel. Exact EMD is done per chunk instead.
         if ot_method == "emd":
-            T = transport_in_chunks(Sd, Td, chunk_size=4096, method="emd")
+            T = transport_in_chunks(Sd, Td, method="emd")
         else:
             T = transport_in_chunks(Sd, Td, reg=1e-2)
         os.makedirs(os.path.dirname(cache_path), exist_ok=True)
