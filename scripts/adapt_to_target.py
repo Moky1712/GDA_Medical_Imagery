@@ -21,7 +21,7 @@ def get_labels_from_model(model, dataloader, device, confidence_threshold=0.9):
     
     return torch.tensor(pseudo_labels, device=device), torch.tensor(indexes, device=device)
 
-def adapt_to_target(source_hospital, target_hospital,weights_path, K=5, epochs=5, confidence_threshold=0.9):
+def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100, epochs=10, confidence_threshold=0.9,ot_method="emd"):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = gda_classifier().to(device)
     model.load_state_dict(torch.load(weights_path, map_location=device, weights_only=True))
@@ -36,7 +36,7 @@ def adapt_to_target(source_hospital, target_hospital,weights_path, K=5, epochs=5
 
     source_valloader = torch.utils.data.DataLoader(source_val_set, batch_size=32, shuffle=False)
     target_valloader = torch.utils.data.DataLoader(target_val_set, batch_size=32, shuffle=False)
-    domains = get_domains(model, source_trainloader, target_trainloader, device, K=5)
+    domains = get_domains(model, source_trainloader, target_trainloader, device, K=K, ot_method=ot_method)
 
     source_accuracies = []
     target_accuracies = []
@@ -49,10 +49,10 @@ def adapt_to_target(source_hospital, target_hospital,weights_path, K=5, epochs=5
         intermediate_dataset = torch.utils.data.TensorDataset(domain[indexes], pseudo_labels)
         intermediate_loader = torch.utils.data.DataLoader(intermediate_dataset, batch_size=32, shuffle=True)
 
-        print(f"Training on intermediate domain {k+1}/{K-1} with {len(intermediate_dataset)} samples.")
+        print(f"Training on intermediate domain {k}/{K-1} with {len(intermediate_dataset)} samples.")
 
         # Encoder is frozen and the domains live in embedding space, so we train the classifier head
-        optimizer = torch.optim.Adam(model.classifier.parameters(), lr=1e-4)
+        optimizer = torch.optim.Adam(model.classifier.parameters(), lr=lr)
         criterion = torch.nn.BCELoss()  # classifier already ends with Sigmoid
 
         model.train()
