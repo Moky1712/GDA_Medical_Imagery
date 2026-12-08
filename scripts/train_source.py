@@ -70,7 +70,7 @@ def main():
         print(f"Validation loss: {val_loss_sum / val_count}")
 
 
-    torch.save(source_classifier.state_dict(), "model_weights_123.pth")
+    torch.save(source_classifier.state_dict(), "model_weights_reg.pth")
     plt.plot(loss_history)
     plt.title("Training Loss")
     plt.xlabel("Batch")
