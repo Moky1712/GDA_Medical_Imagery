@@ -6,20 +6,19 @@ import torch
 import numpy as np
 
 def get_labels_from_model(model, dataloader, device, keep_ratio=0.5):
-    """Pseudo-label the samples and keep only the `keep_ratio` fraction (0 < keep_ratio <= 1)
-    on which the model is most confident, i.e. whose output is furthest from 0.5."""
-    if not 0 < keep_ratio <= 1:
-        raise ValueError("keep_ratio must be in (0, 1]")
     model.eval()
     with torch.no_grad():
-        outputs = torch.cat([model.classifier(embeddings.to(device)).view(-1) for embeddings in dataloader])
-
-    confidence = (outputs - 0.5).abs()
-    n_keep = max(1, int(round(keep_ratio * len(outputs))))
-    indexes = torch.topk(confidence, n_keep).indices
-    pseudo_labels = (outputs[indexes] > 0.5).float()
-
-    return pseudo_labels, indexes
+        outputs = torch.cat([model.classifier(z.to(device)).view(-1) for z in dataloader])
+    preds = (outputs > 0.5).float()
+    conf = (outputs - 0.5).abs()
+    keep = []
+    for c in (0.0, 1.0):
+        idx = torch.where(preds == c)[0]
+        n = max(1, int(round(keep_ratio * len(idx)))) if len(idx) else 0
+        keep.append(idx[torch.topk(conf[idx], n).indices] if n else idx)
+    indexes = torch.cat(keep)
+    print(f"  predicted tumor share: {preds.mean():.2f}  kept: {len(indexes)}")
+    return preds[indexes], indexes
 
 def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100, epochs=10, keep_ratio=0.5,ot_method="emd", domains_per_teacher_update=1):
     """Teacher-student gradual domain adaptation.

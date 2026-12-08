@@ -62,4 +62,4 @@ def get_domains(model, source_loader, target_loader, device, K=100,
         torch.save({"Sd": Sd.cpu(), "Td": Td.cpu(), "T": T.cpu()}, cache_path)
 
     # Generator: materialising all K-1 domains at once costs ~K * |Sd| * 256 * 4 bytes (~5 GB for K=100)
-    return ((1 - k / K) * Sd + (k / K) * T for k in range(1, K))
+    return ((1 - k / K) * Sd + (k / K) * T for k in range(1, K+1))
