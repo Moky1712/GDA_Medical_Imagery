@@ -13,13 +13,13 @@ def get_embeddings(model, dataloader, device):
           
     return torch.cat(embeddings, dim=0)
 
-def transport_in_chunks(Sd, Td, chunk_size=8192, reg=1e-2, method="sinkhorn"):
+def transport_in_chunks(Sd, Td, chunk_size=8192, reg=1e-2, method="emd"):
     """OT map Sd -> Td, solved on random chunks so the cost matrix fits in memory.
     method="sinkhorn" (entropic) or "emd" (exact; keep chunk_size <= ~4096, it is O(n^3))."""
     T = torch.empty_like(Sd)
     perm = torch.randperm(Sd.size(0), device=Sd.device)
 
-    for start in range(0, Sd.size(0), chunk_size):
+    for start in range(0, Sd.size(0) , chunk_size):
         src_idx = perm[start:start + chunk_size]
         tgt_idx = torch.randperm(Td.size(0), device=Td.device)[:len(src_idx)]
         src, tgt = Sd[src_idx], Td[tgt_idx]
@@ -43,7 +43,7 @@ import torch
 
 
 def get_domains(model, source_loader, target_loader, device, K=100,
-                cache_path="../cache/domains_0_to_1_cache.pt", recompute=False, ot_method="sinkhorn"):
+                cache_path="../cache/domains_0_to_1_cache.pt", recompute=False, ot_method="emd"):
     if os.path.exists(cache_path) and not recompute:
         cache = torch.load(cache_path, map_location="cpu")
         Sd, Td, T = cache["Sd"], cache["Td"], cache["T"]
