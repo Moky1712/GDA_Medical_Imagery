@@ -9,15 +9,16 @@ def get_labels_from_model(model, dataloader, device, keep_ratio=0.5):
     model.eval()
     with torch.no_grad():
         outputs = torch.cat([model.classifier(z.to(device)).view(-1) for z in dataloader])
-    preds = (outputs > 0.5).float()
-    conf = (outputs - 0.5).abs()
+    thr = outputs.median()                 # split so that half are labelled tumor
+    preds = (outputs > thr).float()
+    conf = (outputs - thr).abs()
+    n_per_class = int(round(keep_ratio * len(outputs) / 2))
     keep = []
     for c in (0.0, 1.0):
         idx = torch.where(preds == c)[0]
-        n = max(1, int(round(keep_ratio * len(idx)))) if len(idx) else 0
-        keep.append(idx[torch.topk(conf[idx], n).indices] if n else idx)
+        keep.append(idx[torch.topk(conf[idx], min(n_per_class, len(idx))).indices])
     indexes = torch.cat(keep)
-    print(f"  predicted tumor share: {preds.mean():.2f}  kept: {len(indexes)}")
+    print(f"  head tumor share (thr 0.5): {(outputs > 0.5).float().mean():.2f}  kept: {len(indexes)}")
     return preds[indexes], indexes
 
 def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100, epochs=10, keep_ratio=0.5,ot_method="emd", domains_per_teacher_update=1):
