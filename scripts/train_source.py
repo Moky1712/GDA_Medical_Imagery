@@ -47,7 +47,7 @@ def main():
         for i, (x, y, _) in enumerate(source_loader_train):
             x, y = x.to(Device), y.to(Device)
             y_pred = source_classifier(x)
-            loss = criterion(y_pred, y.float().unsqueeze(1)) + sum(p.abs().sum() for p in source_classifier.parameters()) * 1e-3
+            loss = criterion(y_pred, y.float().unsqueeze(1)) + sum(p.abs().sum() for p in source_classifier.parameters()) * 1e-5
             loss_history.append(loss.item())
             loss.backward()
             optimizer.step()

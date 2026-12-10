@@ -13,7 +13,7 @@ def get_embeddings(model, dataloader, device):
           
     return torch.cat(embeddings, dim=0)
 
-def transport_in_chunks(Sd, Td, chunk_size=8192, reg=1e-2, method="emd"):
+def transport_in_chunks(Sd, Td, chunk_size=8192, reg=1e-5, method="emd"):
     """OT map Sd -> Td, solved on random chunks so the cost matrix fits in memory.
     method="sinkhorn" (entropic) or "emd" (exact; keep chunk_size <= ~4096, it is O(n^3))."""
     T = torch.empty_like(Sd)
@@ -57,7 +57,7 @@ def get_domains(model, source_loader, target_loader, device, K=100,
         if ot_method == "emd":
             T = transport_in_chunks(Sd, Td, method="emd")
         else:
-            T = transport_in_chunks(Sd, Td, reg=1e-2)
+            T = transport_in_chunks(Sd, Td, reg=1e-4)
         os.makedirs(os.path.dirname(cache_path), exist_ok=True)
         torch.save({"Sd": Sd.cpu(), "Td": Td.cpu(), "T": T.cpu()}, cache_path)
 

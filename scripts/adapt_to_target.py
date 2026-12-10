@@ -21,16 +21,21 @@ def get_labels_from_model(model, dataloader, device, keep_ratio=0.5):
     print(f"  head tumor share (thr 0.5): {(outputs > 0.5).float().mean():.2f}  kept: {len(indexes)}")
     return preds[indexes], indexes
 
-def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100, epochs=10, keep_ratio=0.5,ot_method="emd", domains_per_teacher_update=1):
+def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100, epochs=10, keep_ratio=0.5, final_keep_ratio=1.0, ot_method="emd", domains_per_teacher_update=1):
     """Teacher-student gradual domain adaptation.
 
     The teacher (frozen) pseudo-labels each intermediate domain and the student is trained
     on those labels. Every `domains_per_teacher_update` intermediate domains, the student's
     weights are copied into the teacher. With domains_per_teacher_update=1 this matches
     classic gradual self-training.
+
+    The fraction of most-confident pseudo-labels kept grows linearly from `keep_ratio`
+    on the first intermediate domain to `final_keep_ratio` on the last one.
     """
     if domains_per_teacher_update < 1:
         raise ValueError("domains_per_teacher_update must be >= 1")
+    if not (0 < keep_ratio <= 1 and 0 < final_keep_ratio <= 1):
+        raise ValueError("keep_ratio and final_keep_ratio must be in (0, 1]")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     student = gda_classifier().to(device)
     student.load_state_dict(torch.load(weights_path, map_location=device, weights_only=True))
@@ -55,12 +60,17 @@ def adapt_to_target(source_hospital, target_hospital,weights_path,lr=1e-3, K=100
     source_acc_history= []
     target_acc_history = []
 
+    n_domains = K
     for k, domain in enumerate(domains):
         domain = domain.to(device)
         cache_path=f"../cache/domains_{source_hospital}_to_{target_hospital}.pt"
+        # Keep ratio grows linearly across the intermediate domains
+        t = k / (n_domains - 1) if n_domains > 1 else 1.0
+        current_keep_ratio = keep_ratio + t * (final_keep_ratio - keep_ratio)
+        print(f"Intermediate domain {k}: keep_ratio = {current_keep_ratio:.3f}")
         # Create a new dataset for the intermediate domain
         # Pseudo-labels always come from the (frozen) teacher
-        pseudo_labels, indexes = get_labels_from_model(teacher, torch.utils.data.DataLoader(domain, batch_size=512, shuffle=False), device, keep_ratio)
+        pseudo_labels, indexes = get_labels_from_model(teacher, torch.utils.data.DataLoader(domain, batch_size=512, shuffle=False), device, current_keep_ratio)
         # pseudo_labels is already a tensor; domain holds encoder embeddings (N, 256)
         intermediate_dataset = torch.utils.data.TensorDataset(domain[indexes], pseudo_labels)
         intermediate_loader = torch.utils.data.DataLoader(intermediate_dataset, batch_size=512, shuffle=True)
