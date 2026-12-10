@@ -78,7 +78,7 @@ def evaluate(model, hospital_id, batch_size, num_workers):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--weights", default=str(REPO_ROOT / "model_weights.pth"))
+    parser.add_argument("--weights", default=str(REPO_ROOT / "model_weights_reg.pth"))
     parser.add_argument("--hospitals", type=int, nargs="+",
                         default=[h for h in ALL_HOSPITALS if h != SOURCE_HOSPITAL])
     parser.add_argument("--batch-size", type=int, default=512)

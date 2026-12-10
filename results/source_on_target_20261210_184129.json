@@ -1,0 +1,40 @@
+{
+  "timestamp": "20261210_184129",
+  "weights": "C:\\Users\\AAA\\Desktop\\GDA_Medical_Imagery\\model_weights_reg.pth",
+  "source_hospital": 0,
+  "device": "cuda",
+  "results": {
+    "1": {
+      "n": 34904,
+      "acc": 0.8134884253953701,
+      "loss": 1.3337511208763082,
+      "sensitivity": 0.9759339903735962,
+      "specificity": 0.6510428604171442,
+      "pos_rate": 0.5
+    },
+    "2": {
+      "n": 85054,
+      "acc": 0.5130740470759753,
+      "loss": 32.62348088929629,
+      "sensitivity": 1.0,
+      "specificity": 0.026148094151950525,
+      "pos_rate": 0.5
+    },
+    "3": {
+      "n": 129838,
+      "acc": 0.9405720975369306,
+      "loss": 0.1936697756073116,
+      "sensitivity": 0.9145396571111694,
+      "specificity": 0.966604537962692,
+      "pos_rate": 0.5
+    },
+    "4": {
+      "n": 146722,
+      "acc": 0.5035441174465997,
+      "loss": 40.0352856413587,
+      "sensitivity": 1.0,
+      "specificity": 0.007088234893199384,
+      "pos_rate": 0.5
+    }
+  }
+}
