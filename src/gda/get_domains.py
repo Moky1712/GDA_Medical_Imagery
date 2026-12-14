@@ -43,8 +43,9 @@ import torch
 
 
 def get_domains(model, source_loader, target_loader, device, K=100,
-                cache_path="../cache/domains_0_to_1_cache.pt", recompute=False, ot_method="emd"):
-    if os.path.exists(cache_path) and not recompute:
+                cache_path=None, recompute=False, ot_method="emd"):
+   
+    if cache_path is not None and os.path.exists(cache_path) and not recompute:
         cache = torch.load(cache_path, map_location="cpu")
         Sd, Td, T = cache["Sd"], cache["Td"], cache["T"]
     else:
@@ -58,8 +59,9 @@ def get_domains(model, source_loader, target_loader, device, K=100,
             T = transport_in_chunks(Sd, Td, method="emd")
         else:
             T = transport_in_chunks(Sd, Td, reg=1e-4)
-        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
-        torch.save({"Sd": Sd.cpu(), "Td": Td.cpu(), "T": T.cpu()}, cache_path)
+        if cache_path is not None:
+            os.makedirs(os.path.dirname(cache_path) or ".", exist_ok=True)
+            torch.save({"Sd": Sd.cpu(), "Td": Td.cpu(), "T": T.cpu()}, cache_path)
 
     # Generator: materialising all K-1 domains at once costs ~K * |Sd| * 256 * 4 bytes (~5 GB for K=100)
     return ((1 - k / K) * Sd + (k / K) * T for k in range(1, K+1))
